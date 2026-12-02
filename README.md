@@ -63,7 +63,7 @@ You can try the webapp using `python -m dapytains.app.app`. It uses test files a
    Rules: wrap only the step (with its own filters, e.g. `dap:self-closing(cb[@type='main'])`), not the whole path;
    one marker per `match`. Malformed markers (unbalanced, empty, duplicated) raise a `ValueError` too.
 
-   **Migration (since 1.0.0rc3):** earlier versions guessed milestones (first match has no child nodes). That guess
+   **Migration (since 1.0.0rc5):** earlier versions guessed milestones (first match has no child nodes). That guess
    is removed: add the marker to every `citeStructure` selecting `pb`, `cb`, `lb` or `milestone`, nested or innermost. Unmarked ones now fail at parsing time.
 
 We are currently figuring out the Resource level metadata.
