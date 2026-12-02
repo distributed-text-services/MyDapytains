@@ -65,7 +65,7 @@ def test_parsing():
                 {'citeType': 'verse', 'identifier': 'Luke 1:1', 'parent': 'Luke 1', 'level': 3},
                 {'citeType': 'verse', 'identifier': 'Luke 1:2', 'parent': 'Luke 1', 'level': 3},
                 {'citeType': 'bloup', 'identifier': 'Luke 1#1', 'parent': 'Luke 1', 'level': 3}
-                ]
+            ]
             }
         ]},
         {'citeType': 'book', 'identifier': 'Mark', 'parent': None, 'level': 1, 'members': [
@@ -77,6 +77,7 @@ def test_parsing():
             ]}
         ]}
     ]
+
 
 def test_cite_data():
     processor = get_processor()
@@ -90,7 +91,8 @@ def test_cite_data():
         {'citeType': 'book', 'identifier': '1', 'parent': None, 'level': 1, 'dublinCore': {
             'http://purl.org/dc/terms/title': ['Introduction', 'Introduction'],
             'http://purl.org/dc/terms/creator': ['John Doe']}},
-        {'citeType': 'book', 'identifier': '2', 'parent': None, 'level': 1, 'dublinCore': {'http://purl.org/dc/terms/title': ["Background", 'Contexte']}},
+        {'citeType': 'book', 'identifier': '2', 'parent': None, 'level': 1,
+            'dublinCore': {'http://purl.org/dc/terms/title': ["Background", 'Contexte']}},
         {'citeType': 'book', 'identifier': '3', 'parent': None, 'level': 1, 'dublinCore': {
             'http://purl.org/dc/terms/title': ['Methodology', 'Méthodologie'],
             'http://purl.org/dc/terms/creator': ['Albert Einstein']}},
@@ -188,7 +190,8 @@ def test_milestone_child_match_is_normalised():
     # Children of a milestone are siblings: a bare step means `.//step`; explicit forms are untouched.
     assert _parse_refs("//body//dap:self-closing(cb)").structure.children[0].match == ".//lb"
     bare = '<citeStructure unit="line" match="dap:self-closing(lb)" use="@n" delim="."/>'
-    xml = lambda m: f'''<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><encodingDesc><refsDecl>
+
+    def xml(m): return f'''<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><encodingDesc><refsDecl>
         <citeStructure unit="page" match="//body//dap:self-closing(pb)" use="@n">
           <citeStructure unit="column" match="{m}" use="@n" delim=".">{bare}</citeStructure>
         </citeStructure></refsDecl></encodingDesc></teiHeader><text><body/></text></TEI>'''

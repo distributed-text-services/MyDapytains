@@ -175,6 +175,7 @@ class CiteStructureParser:
     ToDo: Add the ability to use CiteData. This will mean moving from len(element) to len(element.xpath("./citeStructure"))
     ToDo: Add the ability to use citationTree labels
     """
+
     def __init__(self, root: saxonlib.PyXdmNode, processor: saxonlib.PySaxonProcessor):
         self.root = root
         self.processor: saxonlib.PySaxonProcessor = processor
@@ -637,6 +638,7 @@ class CiteStructureParser:
         # Generate a positional path key for each node once (O(n) JVM calls) and sort
         # natively, rather than calling back into Saxon for every pairwise comparison
         # (which would cost O(n log n) JVM round-trips).
+
         def _doc_order_key(node):
             # Count ALL preceding element siblings (not just same-name) so that
             # mixed-name siblings at the same level sort in document order.
@@ -671,4 +673,3 @@ class CiteStructureParser:
                     level=level+1
                 )
         return units
-

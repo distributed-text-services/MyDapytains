@@ -8,7 +8,6 @@ from saxonche import PySaxonProcessor, PyXsltExecutable
 from dapytains.processor import get_processor
 
 
-
 class Transformer(object):
     def __init__(self, supported_media_types: Set[str] = None):
         self.supported_media_types: Set[str] = supported_media_types or set()
@@ -18,13 +17,13 @@ class Transformer(object):
             return Response(json.dumps({"message": f"Unsupported/invalid media type {media}"}), status=403, mimetype="application/json")
 
 
-
 class GeneralisticXSLTransformer(Transformer):
     """ A transformer that applies the same XSL for all file using only the media type for transformation scenario
 
     :param xslts: A dictionary of STR -> PATH where str is a media type and PATH a path to an xslt
     :param media_type_mapping: (Optional) Provides a query media type string (e.g. json) to a correct mimetype (application/json)
     """
+
     def __init__(self, xslts: Dict[str, str], media_type_mapping: Dict[str, str] = None):
         super().__init__(supported_media_types=set(xslts.keys()))
         self.xslts = xslts
@@ -34,7 +33,7 @@ class GeneralisticXSLTransformer(Transformer):
         for key, xsl_path in xslts.items():
             try:
                 compiler = self.processor.new_xslt30_processor()
-                self.active_xslts[key]  = compiler.compile_stylesheet(stylesheet_file=xsl_path)
+                self.active_xslts[key] = compiler.compile_stylesheet(stylesheet_file=xsl_path)
             except Exception as e:
                 print(f"Error compiling {xsl_path}: {e}")
 

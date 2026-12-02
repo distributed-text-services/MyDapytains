@@ -4,3 +4,4 @@ coveralls
 pytest-sugar
 requests-mock
 autopep8
+pre-commit

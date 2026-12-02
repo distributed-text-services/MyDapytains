@@ -70,8 +70,8 @@ def test_collection(client):
     response = client.get(template.expand({}))
     j = response.get_json()
     assert {
-               '@context': CONTEXT_URL,
-               '@id': 'https://foo.bar/default',
+        '@context': CONTEXT_URL,
+        '@id': 'https://foo.bar/default',
                '@type': 'Collection',
                'collection': 'http://localhost/collection/?id=https%3A%2F%2Ffoo.bar%2Fdefault{&nav}',
                'dtsVersion': DTS_VERSION,
