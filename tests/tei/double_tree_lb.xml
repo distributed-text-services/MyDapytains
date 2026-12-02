@@ -12,13 +12,13 @@
         </fileDesc>
         <encodingDesc>
             <refsDecl n="default">
-                <citeStructure use="@n" match="/TEI/text/body/div[@type='edition']//lb" unit="line"
+                <citeStructure use="@n" match="/TEI/text/body/div[@type='edition']//dap:self-closing(lb)" unit="line"
                 />
             </refsDecl>
             <refsDecl n="translations">
                 <citeStructure use="@xml:lang" match="/TEI/text/body/div[@type='translation']"
                     unit="language">
-                    <citeStructure use="@n" match=".//lb" unit="line" delim="."/>
+                    <citeStructure use="@n" match=".//dap:self-closing(lb)" unit="line" delim="."/>
                 </citeStructure>
             </refsDecl>
         </encodingDesc>

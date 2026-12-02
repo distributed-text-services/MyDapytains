@@ -134,3 +134,68 @@ def test_advanced_cite_data():
                 'http://purl.org/dc/terms/creator': ['Marie Curie']
             }}
         ], 'extension': {"http://foo.bar/part": ["3"]}}]
+
+
+def _parse_refs(match_parent, with_child=True):
+    child = '<citeStructure unit="line" match="dap:self-closing(lb)" use="@n" delim="."/>' if with_child else ""
+    xml = f"""<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><encodingDesc><refsDecl>
+        <citeStructure unit="column" match="{match_parent}" use="@n">{child}</citeStructure>
+    </refsDecl></encodingDesc></teiHeader><text><body><ab><cb n="1"/><lb n="1"/></ab></body></text></TEI>"""
+    processor = get_processor()
+    doc = processor.parse_xml(xml_text=xml)
+    refs = get_xpath_proc(doc, processor=processor).evaluate_single("//refsDecl")
+    return CiteStructureParser(refs, processor=processor)
+
+
+def test_self_closing_marker():
+    parser = _parse_refs("//body//dap:self-closing(cb[@n])")
+    assert parser.structure.milestone is True
+    assert parser.structure.match == "//body//cb[@n]"
+
+
+@pytest.mark.parametrize("match", ["//body//cb", ".//lb", "//body//tei:pb[@n]", "//milestone", "/TEI/text/body//lb"])
+def test_milestone_element_requires_marker(match):
+    with pytest.raises(ValueError, match="dap:self-closing"):
+        _parse_refs(match)
+
+
+def test_non_milestone_element_needs_no_marker():
+    assert _parse_refs("//body//div", with_child=True).structure.milestone is False
+
+
+def test_self_closing_marker_nested_parentheses():
+    parser = _parse_refs("//body//dap:self-closing(cb[starts-with(@n, '1)')])")
+    assert parser.structure.milestone is True
+    assert parser.structure.match == "//body//cb[starts-with(@n, '1)')]"
+
+
+def test_self_closing_marker_errors():
+    with pytest.raises(ValueError):
+        _parse_refs("//body//dap:self-closing(cb", with_child=True)
+    with pytest.raises(ValueError):
+        _parse_refs("//body//dap:self-closing()")
+    with pytest.raises(ValueError):
+        _parse_refs("//body//dap:self-closing(cb)//dap:self-closing(lb)")
+
+
+def test_self_closing_marker_on_leaf_unit():
+    parser = _parse_refs("//body//dap:self-closing(cb)", with_child=False)
+    assert parser.structure.milestone is True
+    assert parser.structure.match == "//body//cb"
+
+
+def test_milestone_child_match_is_normalised():
+    # Children of a milestone are siblings: a bare step means `.//step`; explicit forms are untouched.
+    assert _parse_refs("//body//dap:self-closing(cb)").structure.children[0].match == ".//lb"
+    bare = '<citeStructure unit="line" match="dap:self-closing(lb)" use="@n" delim="."/>'
+    xml = lambda m: f'''<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><encodingDesc><refsDecl>
+        <citeStructure unit="page" match="//body//dap:self-closing(pb)" use="@n">
+          <citeStructure unit="column" match="{m}" use="@n" delim=".">{bare}</citeStructure>
+        </citeStructure></refsDecl></encodingDesc></teiHeader><text><body/></text></TEI>'''
+    processor = get_processor()
+    for given, expected in [("dap:self-closing(cb)", ".//cb"), (".//dap:self-closing(cb)", ".//cb"),
+                            ("dap:self-closing(cb[@n])", ".//cb[@n]"), ("following::dap:self-closing(cb)", "following::cb")]:
+        doc = processor.parse_xml(xml_text=xml(given))
+        refs = get_xpath_proc(doc, processor=processor).evaluate_single("//refsDecl")
+        column = CiteStructureParser(refs, processor=processor).structure.children[0]
+        assert column.match == expected

@@ -436,8 +436,8 @@ def test_milestone_pb_cb_lb():
         '</TEI>'
     )
 
-    # Last line of the last column of page 1 must not bleed into page 2's content, but may
-    # include the upcoming <pb/> milestone marker itself
+    # Last line of the last column of page 1 stops before the next <pb/>: the passage ends at the
+    # next milestone, which belongs to the following passage
     assert tostring(doc.get_passage("1.2.2"), encoding=str) == (
         '<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
         '    <body>\n'
@@ -446,7 +446,6 @@ def test_milestone_pb_cb_lb():
         '          <pb xml:id="p1" n="1"/>\n'
         '          <cb xml:id="p1c2" n="2"/>\n'
         '          <lb xml:id="p1c2l2" n="2"/>delta\n\n'
-        '          <pb xml:id="p2" n="2"/>\n'
         '          </ab>\n'
         '      </div>\n'
         '    </body>\n'
@@ -590,3 +589,37 @@ def test_empty_citation_value_is_reported():
     doc = Document(f"{local_dir}/div_section_milestones_empty_n.xml")
     with pytest.raises(ValueError, match="Empty citation value for unit 'chapter'"):
         doc.get_reffs()
+
+
+_NS = 'xmlns="http://www.tei-c.org/ns/1.0"'
+
+
+def _body(content: str) -> str:
+    return f'<TEI {_NS}><text><body>{content}</body></text></TEI>'
+
+
+def test_self_closing_leaf_uneven_depth():
+    """A self-closing leaf unit (<lb/>) ends at the next <lb/> in document order, whatever its depth"""
+    doc = Document(f"{local_dir}/cb_lb_self_closing_leaf.xml")
+    assert [(r.ref, [c.ref for c in r.children]) for r in doc.get_reffs()] == [
+        ("1", ["1.1", "1.2"]), ("2", ["2.1", "2.2"])
+    ]
+    expected = {
+        "1.1": _body('<cb n="1"/><lb n="1"/>x'),
+        "1.2": _body('<cb n="1"/><lb n="2"/>y'),
+        "2.1": _body('<cb n="2"/><div><lb n="1"/><p>abc</p></div>'),
+        "2.2": _body('<cb n="2"/><div><p><lb n="2"/>def</p></div>'),
+    }
+    for ref, xml in expected.items():
+        assert tostring(doc.get_passage(ref), encoding=str) == xml, ref
+    # Range: start anchors are copied, the second column's <cb/> is plain content of the range
+    assert tostring(doc.get_passage("1.2", "2.1"), encoding=str) == _body(
+        '<cb n="1"/><lb n="2"/>y<cb n="2"/><div><lb n="1"/><p>abc</p></div>'
+    )
+
+
+def test_self_closing_leaf_without_milestone_parent():
+    doc = Document(f"{local_dir}/lb_self_closing_leaf.xml")
+    assert tostring(doc.get_passage("1"), encoding=str) == _body('<div><lb n="1"/><p>abc</p></div>')
+    assert tostring(doc.get_passage("2"), encoding=str) == _body('<div><p><lb n="2"/>def</p></div>')
+    assert tostring(doc.get_passage("1", "2"), encoding=str) == _body('<div><lb n="1"/><p>abc<lb n="2"/>def</p></div>')

@@ -14,9 +14,9 @@
 
     <encodingDesc>
       <refsDecl>
-        <citeStructure unit="page" match="//body//pb" use="@n">
-          <citeStructure unit="column" match=".//cb" use="@n" delim=".">
-            <citeStructure unit="line" match=".//lb" use="@n" delim="." />
+        <citeStructure unit="page" match="//body//dap:self-closing(pb)" use="@n">
+          <citeStructure unit="column" match=".//dap:self-closing(cb)" use="@n" delim=".">
+            <citeStructure unit="line" match=".//dap:self-closing(lb)" use="@n" delim="." />
           </citeStructure>
         </citeStructure>
       </refsDecl>
