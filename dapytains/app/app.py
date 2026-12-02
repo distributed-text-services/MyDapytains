@@ -2,7 +2,7 @@ from typing import Dict, Any, Optional
 
 try:
     import uritemplate
-    from flask import Flask, request, Response
+    from flask import Flask, request, Response, g
     from flask_sqlalchemy import SQLAlchemy
     import click
 except ImportError:
@@ -13,6 +13,7 @@ import json
 import lxml.etree as ET
 import os
 from dapytains.tei.document import Document
+from dapytains.processor import saxon_thread
 from dapytains.errors import InvalidRangeOrder
 from dapytains.app.database import db, Collection, Navigation
 from dapytains.app.navigation import get_nav, get_member_by_path
@@ -223,6 +224,19 @@ def create_app(
 
     Initialisation of the DB is up to you
     """
+    @app.before_request
+    def _enter_saxon():
+        # Saxon is not safe for concurrent use and must be attached on every thread that uses
+        # it (web server worker threads): one request at a time, thread attached.
+        g.saxon_context = saxon_thread()
+        g.saxon_context.__enter__()
+
+    @app.teardown_request
+    def _leave_saxon(exception=None):
+        context = g.pop("saxon_context", None)
+        if context is not None:
+            context.__exit__(None, None, None)
+
     @app.route("/")
     def index_route():
         collection_template, document_template, navigation_template = get_templates(request.url_root)
