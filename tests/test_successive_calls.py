@@ -15,8 +15,6 @@ local_dir = os.path.join(os.path.dirname(__file__), "tei")
 _project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-
-
 # ─────────────────────────────────────────────────────────────
 # Successive calls on the SAME Document instance
 # ─────────────────────────────────────────────────────────────
@@ -41,7 +39,7 @@ def test_successive_range_then_single():
     """
     doc = Document(f"{local_dir}/base_tei.xml")
     expected_single = tostring(doc.get_passage("Luke 1:1"), encoding=str)
-    expected_range  = tostring(doc.get_passage("Luke 1:1", "Luke 1#1"), encoding=str)
+    expected_range = tostring(doc.get_passage("Luke 1:1", "Luke 1#1"), encoding=str)
 
     for _ in range(3):
         assert tostring(doc.get_passage("Luke 1:1", "Luke 1#1"), encoding=str) == expected_range
@@ -52,7 +50,7 @@ def test_successive_reffs_and_passage():
     """get_reffs and get_passage interleaved on the same Document must be stable."""
     doc = Document(f"{local_dir}/base_tei.xml")
     reffs_1 = [r.ref for r in doc.get_reffs()]
-    passage  = tostring(doc.get_passage("Luke 1:1"), encoding=str)
+    passage = tostring(doc.get_passage("Luke 1:1"), encoding=str)
     reffs_2 = [r.ref for r in doc.get_reffs()]
 
     assert reffs_1 == reffs_2, (
@@ -64,7 +62,7 @@ def test_successive_reffs_and_passage():
 def test_successive_calls_with_traversing_xpath():
     """Documents using .// XPaths exercise is_traversing_xpath; calls must be stable."""
     doc = Document(f"{local_dir}/tei_with_two_traversing_with_n.xml")
-    expected_wide   = tostring(doc.get_passage("Luke 1:1", "Luke 1#3"), encoding=str)
+    expected_wide = tostring(doc.get_passage("Luke 1:1", "Luke 1#3"), encoding=str)
     expected_narrow = tostring(doc.get_passage("Luke 1:1", "Luke 1#1"), encoding=str)
 
     for _ in range(3):
@@ -76,8 +74,8 @@ def test_successive_calls_lb_milestone():
     """Milestone (lb) documents: successive range and single calls stay consistent."""
     doc = Document(f"{local_dir}/lb_same_ab.xml")
     single = tostring(doc.get_passage("2"),      encoding=str)
-    rng    = tostring(doc.get_passage("2", "4"), encoding=str)
-    last   = tostring(doc.get_passage("5"),      encoding=str)
+    rng = tostring(doc.get_passage("2", "4"), encoding=str)
+    last = tostring(doc.get_passage("5"),      encoding=str)
 
     for _ in range(3):
         assert tostring(doc.get_passage("2"),      encoding=str) == single
@@ -89,7 +87,7 @@ def test_successive_calls_multiple_trees():
     """Switching between trees on the same Document must always return correct results."""
     doc = Document(f"{local_dir}/multiple_tree.xml")
     default_passage = tostring(doc.get_passage("I"),          encoding=str)
-    alpha_passage   = tostring(doc.get_passage("div-002", tree="alpha"), encoding=str)
+    alpha_passage = tostring(doc.get_passage("div-002", tree="alpha"), encoding=str)
 
     for _ in range(3):
         assert tostring(doc.get_passage("I"),                   encoding=str) == default_passage
@@ -209,14 +207,14 @@ def test_shared_processor_passage_and_reffs_interleaved():
     doc_b = Document(f"{local_dir}/simple_doc.xml", processor=processor)
 
     passage_a = tostring(doc_a.get_passage("Luke 1:1"), encoding=str)
-    reffs_b   = [r.ref for r in doc_b.get_reffs()]
+    reffs_b = [r.ref for r in doc_b.get_reffs()]
     passage_b = tostring(doc_b.get_passage("2"),        encoding=str)
-    reffs_a   = [r.ref for r in doc_a.get_reffs()]
+    reffs_a = [r.ref for r in doc_a.get_reffs()]
 
     assert tostring(doc_a.get_passage("Luke 1:1"), encoding=str) == passage_a
-    assert [r.ref for r in doc_b.get_reffs()]      == reffs_b
+    assert [r.ref for r in doc_b.get_reffs()] == reffs_b
     assert tostring(doc_b.get_passage("2"),        encoding=str) == passage_b
-    assert [r.ref for r in doc_a.get_reffs()]      == reffs_a
+    assert [r.ref for r in doc_a.get_reffs()] == reffs_a
 
 
 # ─────────────────────────────────────────────────────────────
@@ -313,5 +311,4 @@ def test_citestructure_generate_xpath_stable():
     for _ in range(5):
         assert parser.generate_xpath("Luke 1:2") == "//body/div[@n='Luke']/div[position()=1]/div[position()=2]"
         assert parser.generate_xpath("Mark 1#1") == "//body/div[@n='Mark']/div[position()=1]/l[position()=1]"
-        assert parser.generate_xpath("Luke")     == "//body/div[@n='Luke']"
-
+        assert parser.generate_xpath("Luke") == "//body/div[@n='Luke']"

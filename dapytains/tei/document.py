@@ -133,6 +133,7 @@ def _get_text(context, xpath: str, processor: saxonlib.PySaxonProcessor) -> Opti
         f"{xpath}"
     ))
 
+
 def _get_sibling_xpath(node_xpath: str, prefix: str = ".", ancestor: str = "") -> str:
     if node_xpath == "node()":
         return "./following-sibling::node()"
@@ -141,7 +142,6 @@ def _get_sibling_xpath(node_xpath: str, prefix: str = ".", ancestor: str = "") -
     # a section n="2"), and only the nearest one bounds the passage.
     return (f"let $end := head(following-sibling::node()[{prefix}/descendant-or-self::{node_xpath}]) "
             f"return (./following-sibling::node() [. << $end])")
-
 
 
 def _add_space_tail(element: ElementBase, node: saxonlib.PyXdmNode, processor: saxonlib.PySaxonProcessor) -> None:
@@ -745,6 +745,7 @@ def reconstruct_doc(
                             processor=processor)
     return new_tree
 
+
 def generate_path(processor: PyXPathProcessor, xpath: str) -> str:
     """Generate the positional xpath of an element
 
@@ -761,18 +762,17 @@ def generate_path(processor: PyXPathProcessor, xpath: str) -> str:
         )
     )
 
+
 def generate_root_path(processor: PyXPathProcessor, xpath: str) -> List[str]:
     """ Get the root element of the current path
 
     e.g. `generate_root_path(proc, "//p[@n='1'")` -> [/TEI[1]. /text[1], ....]
     """
     return list(map(str, xpath_eval(processor,
-            f"          for $n in ({xpath}/ancestor-or-self::*)\n"
-            f"          return\n"
-            f"            concat('/', name($n), '[', 1 + count($n/preceding-sibling::*[name() = name($n)]), ']')"
-        )))
-
-
+                                    f"          for $n in ({xpath}/ancestor-or-self::*)\n"
+                                    f"          return\n"
+                                    f"            concat('/', name($n), '[', 1 + count($n/preceding-sibling::*[name() = name($n)]), ']')"
+                                    )))
 
 
 class Document:
@@ -896,7 +896,6 @@ class Document:
                     start_sibling = unit_boundary
                 else:
                     start_sibling = COPY_UNTIL_END
-
 
         root = reconstruct_doc(
             self.xml,
@@ -1059,7 +1058,6 @@ class Document:
                 else:
                     start_sibling = COPY_UNTIL_END
 
-
         root = reconstruct_doc(
             self.xml,
             new_tree=None,
@@ -1078,6 +1076,7 @@ class Document:
 
     def get_next(self, tree, unit) -> Optional[CitableUnit]:
         refs = self.get_reffs(tree)
+
         def _find(haystack, needle) -> Optional[Tuple[int, CitableUnit, List[CitableUnit]]]:
             for idx, r in enumerate(haystack):
                 if r.ref == needle:

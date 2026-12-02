@@ -1,0 +1,9 @@
+# Autofix style on commit (same tool and scope as `make lint-fix` and the CI check).
+# One-off setup: `pip install -r requirements-dev.txt && pre-commit install`
+repos:
+  - repo: https://github.com/hhatto/autopep8
+    rev: v2.3.2
+    hooks:
+      - id: autopep8
+        files: ^(dapytains|tests)/.*\.py$
+        args: [--in-place]
