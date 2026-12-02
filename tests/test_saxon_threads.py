@@ -100,6 +100,16 @@ with app.app_context():
     catalog_data, _ = parse(catalog)
     store_catalog(catalog_data)
 
+import time
+
+
+@app.route("/slow")
+def slow():
+    # an application route unrelated to Saxon that takes a while (e.g. a search query)
+    time.sleep(3)
+    return "done"
+
+
 # How the app is served in production: waitress, requests handled on worker threads
 serve(app, host="127.0.0.1", port=port, threads=4)
 """
@@ -111,8 +121,9 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def test_threaded_server_survives_concurrent_requests():
-    """The app served by waitress (threads) answers concurrent clients without Saxon aborting"""
+@pytest.fixture
+def threaded_server():
+    """The app served by waitress, requests handled on worker threads (how it runs in production)"""
     port = _free_port()
     db_path = os.path.join(tempfile.mkdtemp(), "threads.db")
     server = subprocess.Popen(
@@ -129,15 +140,34 @@ def test_threaded_server_survives_concurrent_requests():
                 time.sleep(0.3)
         else:
             pytest.fail("Server did not start in time")
-
-        def url(path, **params):
-            return f"{base}/{path}/?" + urllib.parse.urlencode({"resource": _RESOURCE, **params})
-
-        urls = [url("document", ref="I"), url("document", start="I", end="V"), url("navigation", down=1)] * 30
-        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
-            codes = list(pool.map(lambda u: requests.get(u, timeout=30).status_code, urls))
-        assert codes == [200] * len(urls)
-        assert server.poll() is None, "The server process died"
+        yield base, server
     finally:
         server.terminate()
         server.wait(timeout=10)
+
+
+def _url(base, path, **params):
+    return f"{base}/{path}/?" + urllib.parse.urlencode({"resource": _RESOURCE, **params})
+
+
+def test_threaded_server_survives_concurrent_requests(threaded_server):
+    """Concurrent clients are answered without Saxon aborting the process"""
+    base, server = threaded_server
+    urls = [_url(base, "document", ref="I"), _url(base, "document", start="I", end="V"),
+            _url(base, "navigation", down=1)] * 30
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+        codes = list(pool.map(lambda u: requests.get(u, timeout=30).status_code, urls))
+    assert codes == [200] * len(urls)
+    assert server.poll() is None, "The server process died"
+
+
+def test_slow_application_route_does_not_hold_the_saxon_lock(threaded_server):
+    """A slow application route (not running Saxon) must not block document requests"""
+    base, _ = threaded_server
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        slow = pool.submit(lambda: requests.get(f"{base}/slow", timeout=30).status_code)
+        time.sleep(0.5)  # the slow request is under way (it lasts 3 seconds)
+        start = time.monotonic()
+        assert requests.get(_url(base, "document", ref="I"), timeout=30).status_code == 200
+        assert time.monotonic() - start < 1.5, "the document request waited for the slow route"
+        assert slow.result() == 200

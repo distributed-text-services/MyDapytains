@@ -213,6 +213,10 @@ def get_templates(
     return collection_template, document_template, navigation_template
 
 
+# Endpoints that run Saxon (an application may replace the view, keeping the endpoint name)
+SAXON_ENDPOINTS = frozenset({"document_route"})
+
+
 def create_app(
         app: Flask,
         use_query: bool = False,
@@ -226,10 +230,14 @@ def create_app(
     """
     @app.before_request
     def _enter_saxon():
-        # Saxon is not safe for concurrent use and must be attached on every thread that uses
-        # it (web server worker threads): one request at a time, thread attached.
-        g.saxon_context = saxon_thread()
-        g.saxon_context.__enter__()
+        # Saxon is not safe for concurrent use and must be attached on every thread that uses it
+        # (web server worker threads): one document request at a time, thread attached. Only the
+        # endpoints that run Saxon are covered, so that routes added by an application (e.g. a long
+        # streamed export) never wait for, nor hold up, the Saxon lock. Application code that runs
+        # Saxon itself must wrap it in `dapytains.processor.saxon_thread()`.
+        if request.endpoint in SAXON_ENDPOINTS:
+            g.saxon_context = saxon_thread()
+            g.saxon_context.__enter__()
 
     @app.teardown_request
     def _leave_saxon(exception=None):
