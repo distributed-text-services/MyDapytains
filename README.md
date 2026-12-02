@@ -37,6 +37,35 @@ You can try the webapp using `python -m dapytains.app.app`. It uses test files a
    at the XPath `/TEI/teiHeader/encodingDesc/refsDecl[@default='true']/citeStructure` and any number of element matching
    the XPath `/TEI/teiHeader/encodingDesc/refsDecl[@n]/citeStructure`, where `@n` holds the citation tree name.
 
+4. Milestone elements (`<pb/>`, `<cb/>`, `<lb/>`, `<milestone/>`) must be declared explicitly by wrapping their step in
+   `dap:self-closing()`, at every level including the innermost one:
+   `match="//body//dap:self-closing(cb[@type='main'])"`. A `match` whose last step is one of these elements and is not
+   wrapped is rejected with a `ValueError` when the citation tree is parsed: nothing is guessed. The marker is parsed
+   out and never evaluated as XPath (no namespace declaration needed).
+
+   ```xml
+   <citeStructure unit="page" match="//body//dap:self-closing(pb)" use="@n">
+     <citeStructure unit="column" match=".//dap:self-closing(cb)" use="@n" delim=".">
+       <citeStructure unit="line" match="dap:self-closing(lb)" use="@n" delim="."/>
+     </citeStructure>
+   </citeStructure>
+   ```
+
+   A passage for a milestone unit runs from that milestone up to, but excluding, the next one in document order: the
+   next `lb`, or the next `cb`/`pb` if it comes first. This holds wherever the milestones sit in the tree
+   (`<lb n="1"/><p>abc<lb n="2"/>def</p>`: the passage for line 1 is `<lb n="1"/><p>abc</p>`). Passages of nested
+   units also carry the milestones giving them their identity (the `cb`, the `pb`).
+
+   Units nested in a milestone may be written bare (`dap:self-closing(lb)`) or with the explicit `.//` prefix
+   (`.//dap:self-closing(lb)`): both are equivalent, since a bare step is read as `.//step` (nested units are
+   siblings located document-wide, not children). Anything starting with `.`, `/`, `(` or an axis is left untouched.
+
+   Rules: wrap only the step (with its own filters, e.g. `dap:self-closing(cb[@type='main'])`), not the whole path;
+   one marker per `match`. Malformed markers (unbalanced, empty, duplicated) raise a `ValueError` too.
+
+   **Migration (since 1.0.0rc3):** earlier versions guessed milestones (first match has no child nodes). That guess
+   is removed: add the marker to every `citeStructure` selecting `pb`, `cb`, `lb` or `milestone`, nested or innermost. Unmarked ones now fail at parsing time.
+
 We are currently figuring out the Resource level metadata.
 
 See one of our test files to check out the minimal requirements: we have one 

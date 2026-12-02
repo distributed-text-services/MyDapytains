@@ -7,6 +7,71 @@ from dapytains.processor import get_xpath_proc, saxonlib
 
 _pos_re = re.compile(r'\[(\d+)\]')
 
+_SELF_CLOSING = "dap:self-closing("
+
+# TEI elements that are milestones: they must be declared with dap:self-closing(), never guessed.
+MILESTONE_ELEMENTS = frozenset({"pb", "cb", "lb", "milestone"})
+
+# A bare name-test step (`lb`, `lb[@n]`, `tei:lb/x`), as opposed to `.//lb`, `//lb`, `(..)` or `following::lb`.
+_bare_step_re = re.compile(r'[A-Za-z_*][\w.\-]*(?::[\w.\-*]+)?(?=\[|/|$)')
+
+
+def _final_step_name(match: str) -> str:
+    """ Local name of the last step of an XPath `match`, ignoring predicates and a namespace
+    prefix (`//body//tei:lb[@n]` -> `lb`). Empty when the last step is not a plain name test. """
+    depth, quote, kept = 0, None, []
+    for char in match:
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char == "[":
+            depth += 1
+        elif char == "]":
+            depth -= 1
+        elif depth == 0:
+            kept.append(char)
+    step = "".join(kept).rsplit("/", 1)[-1].strip()
+    name = step.rsplit(":", 1)[-1]
+    return name if re.fullmatch(r"[A-Za-z_][\w.\-]*", name) and "::" not in step else ""
+
+
+def _strip_self_closing(match: str):
+    """ Parse out the `dap:self-closing(<step>)` marker from a citeStructure `match`.
+
+    The marker declares that the wrapped step is a self-closing milestone element (e.g. <cb/>,
+    <lb/>, <pb/>) whose nested citeStructures are siblings bounded by the next milestone of the
+    same kind. It is never evaluated as XPath: it is removed here, leaving the inner step intact
+    (`//body//dap:self-closing(cb[@type='x'])` -> `//body//cb[@type='x']`).
+
+    :return: (match without the marker, whether the marker was present)
+    """
+    start = match.find(_SELF_CLOSING)
+    if start == -1:
+        return match, False
+    if match.find(_SELF_CLOSING, start + 1) != -1:
+        raise ValueError(f"Only one dap:self-closing() marker is allowed per match: {match!r}")
+    inner_start = start + len(_SELF_CLOSING)
+    depth, quote = 1, None
+    for idx in range(inner_start, len(match)):
+        char = match[idx]
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                inner = match[inner_start:idx]
+                if not inner.strip():
+                    raise ValueError(f"Empty dap:self-closing() marker in match: {match!r}")
+                return match[:start] + inner + match[idx + 1:], True
+    raise ValueError(f"Unbalanced dap:self-closing() marker in match: {match!r}")
+
 
 @dataclass
 class CiteData:
@@ -35,9 +100,10 @@ class CitableStructure:
     children: List["CitableStructure"] = field(default_factory=list)
     metadata: List["CiteData"] = field(default_factory=list)
     match: str = ""
-    # True when this unit's matched element is self-closing (a "milestone", e.g. <cb/>),
-    # meaning any nested citeStructure children are siblings bounded by the next milestone
-    # of the same kind, not actual descendants.
+    # True when this unit's `match` is wrapped in the explicit dap:self-closing() marker
+    # (a "milestone", e.g. <cb/>). With nested citeStructure children, those are siblings bounded
+    # by the next milestone of the same kind, not actual descendants. On a unit without children
+    # (e.g. <lb/>), a passage runs from the milestone to the next one in document order.
     milestone: bool = False
 
     def get(self, ref: str):
@@ -126,7 +192,8 @@ class CiteStructureParser:
     def build_regex_and_xpath(
             self,
             element,
-            accumulated_units=""
+            accumulated_units="",
+            parent_milestone=False
     ):
         """
 
@@ -137,6 +204,18 @@ class CiteStructureParser:
         """
         unit = element.get_attribute_value("unit")
         match = element.get_attribute_value("match")
+        milestone = False
+        if match:
+            match, milestone = _strip_self_closing(match)
+            if not milestone and _final_step_name(match) in MILESTONE_ELEMENTS:
+                raise ValueError(
+                    f"match {match!r} selects a milestone element: declare it explicitly by wrapping "
+                    f"its step, e.g. dap:self-closing({_final_step_name(match)})"
+                )
+            if parent_milestone and _bare_step_re.match(match):
+                # Children of a milestone are following siblings, not descendants: they are looked
+                # up document-wide, so a bare `lb` can only mean `.//lb` (and `.//lb` stays valid).
+                match = f".//{match}"
         use = element.get_attribute_value("use")
         delim = element.get_attribute_value('delim')
 
@@ -185,10 +264,7 @@ class CiteStructureParser:
         cite_structure.match = match
         self.structure_by_key[accumulated_units] = cite_structure
 
-        if children_cite_struct:
-            first_match = get_xpath_proc(self.doc_root, processor=self.processor).evaluate_single(f"({match})[1]")
-            if first_match is not None and not len(first_match.children):
-                cite_structure.milestone = True
+        cite_structure.milestone = milestone
 
         child_regexes = []
         parsed_children_cite_structure = []
@@ -196,7 +272,8 @@ class CiteStructureParser:
         for child in children_cite_struct:
             child_regex, child_cite_structure = self.build_regex_and_xpath(
                 child,
-                accumulated_units=accumulated_units
+                accumulated_units=accumulated_units,
+                parent_milestone=cite_structure.milestone
             )
             child_regexes.append(child_regex)
             parsed_children_cite_structure.append(child_cite_structure)
@@ -330,6 +407,40 @@ class CiteStructureParser:
         if node is None:
             raise UnresolvableReference(reference)
         return self._absolute_path(node)
+
+    def milestone_slice(self, start: str, end: Optional[str] = None):
+        """ For passages whose units are self-closing milestones (e.g. <lb/> marked with
+        dap:self-closing()), the passage is the document-order slice from the start milestone up
+        to (excluding) the next milestone after the end one. That next milestone is the earliest
+        next occurrence of the unit itself or of any milestone ancestor unit (the next <lb/>, or
+        the next <cb/> when it comes first), wherever they sit in the tree.
+
+        The end of every container (non-milestone) ancestor unit bounds the passage as well.
+
+        :return: (start node, boundary node or None, anchor nodes), or None when `start`/`end`
+            do not both end on a self-closing unit (the regular extraction applies then).
+        """
+        refs = [start, end or start]
+        chains = [self._parse_reference(ref) for ref in refs]
+        if not all(self.structure_by_key[groups[-1][0]].milestone for groups in chains):
+            return None
+        start_node, end_node = (self._resolve_groups(groups) for groups in chains)
+        if start_node is None or end_node is None:
+            return None
+        candidates = [
+            self._milestone_boundary(end_node, self.structure_by_key[key].match)
+            for key, _ in chains[1]
+            if self.structure_by_key[key].milestone
+        ]
+        # A container ancestor unit (e.g. a chapter <div>) also bounds the passage: content that
+        # chapter N+1 puts before its own first milestone belongs to no section of chapter N.
+        for position, (key, _) in enumerate(chains[1][:-1]):
+            if not self.structure_by_key[key].milestone:
+                container = self._resolve_groups(chains[1][:position + 1])
+                if container is not None:
+                    candidates.append(self._first_node_after(container))
+        boundary = self._earliest(*candidates)
+        return start_node, boundary, self.milestone_anchors(start)
 
     def get_next_milestone_boundary(self, reference: str) -> Optional[saxonlib.PyXdmNode]:
         """ If `reference`'s deepest unit is nested directly under a milestone-mode parent

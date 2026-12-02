@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><encodingDesc><refsDecl>
+<citeStructure unit="line" match="//body//dap:self-closing(lb)" use="@n"/>
+</refsDecl></encodingDesc></teiHeader>
+<text><body><div><lb n="1"/><p>abc<lb n="2"/>def</p></div></body></text></TEI>
