@@ -2,7 +2,7 @@
     <teiHeader>
         <encodingDesc>
             <refsDecl>
-                <citeStructure unit="paragraph" match="//lb" use="@n"/>
+                <citeStructure unit="paragraph" match="//dap:self-closing(lb)" use="@n"/>
             </refsDecl>
         </encodingDesc>
     </teiHeader>

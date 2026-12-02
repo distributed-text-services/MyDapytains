@@ -243,7 +243,7 @@ def test_long_files_even():
     xdm_node = document_builder.parse_xml(xml_text=f"""<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader>
      <encodingDesc>
         <refsDecl default="true" n="default">
-           <citeStructure match="/TEI/text/body//lb" use="@n" unit="line"/>
+           <citeStructure match="/TEI/text/body//dap:self-closing(lb)" use="@n" unit="line"/>
         </refsDecl>
      </encodingDesc></teiHeader><text><body>
 {' '.join(['<lb n="' + str(i) + '"/>'  for i in range(10000)])}
@@ -268,7 +268,7 @@ def test_long_files_uneven():
     xdm_node = document_builder.parse_xml(xml_text=f"""<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader>
      <encodingDesc>
         <refsDecl default="true" n="default">
-           <citeStructure match="/TEI/text/body//lb" use="@n" unit="line"/>
+           <citeStructure match="/TEI/text/body//dap:self-closing(lb)" use="@n" unit="line"/>
         </refsDecl>
      </encodingDesc></teiHeader><text><body>
 {' '.join(['<lb n="' + str(i) + '"/>' if i != 500 else '<a>b<lb n="'+str(i)+'" /></a>' for i in range(10000)])}

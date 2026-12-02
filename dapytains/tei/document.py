@@ -377,6 +377,59 @@ def _copy_milestone_anchors(
             copy_node(anchor, include_children=True, parent=new_tree, processor=processor)
 
 
+def slice_between_milestones(
+        start: saxonlib.PyXdmNode,
+        boundary: Optional[saxonlib.PyXdmNode],
+        anchors: List[saxonlib.PyXdmNode],
+        processor: saxonlib.PySaxonProcessor
+) -> Element:
+    """ Extract the document-order slice [start, boundary) keeping the ancestors needed to hold it.
+
+    Elements containing `start` or `boundary` are copied shallowly and walked; elements wholly
+    inside the slice are copied as is; anything else is dropped. `anchors` (milestones carrying
+    the citation identity, e.g. the <cb/> of the column) are kept wherever they appear on the way.
+    """
+    parameters = {"s": start, **({"b": boundary} if boundary is not None else {}),
+                  **{f"a{i}": anchor for i, anchor in enumerate(anchors)}}
+    declarations = "".join(f"declare variable ${name} external;" for name in parameters)
+    anchor_seq = "(" + ", ".join(f"$a{i}" for i in range(len(anchors))) + ")"
+    in_slice = "$n >> $s and " + ("$n << $b" if boundary is not None else "true()")
+    holds_boundary = "$n/descendant::*[. is $b]" if boundary is not None else "false()"
+    query = f"""declare namespace output = 'http://www.w3.org/2010/xslt-xquery-serialization';
+declare option output:omit-xml-declaration 'yes';
+{declarations}
+declare function local:in-slice($n as node()) as xs:boolean {{ {in_slice} }};
+declare function local:holds($n as node()) as xs:boolean {{
+  $n instance of element() and (
+    (some $a in {anchor_seq} satisfies $n is $a) or $n is $s or $n/descendant::*[. is $s] or {holds_boundary}
+  )
+}};
+declare function local:keeps($n as node()?) as xs:boolean {{
+  exists($n) and (local:holds($n) or local:in-slice($n))
+}};
+declare function local:slice($n as node()) as node()* {{
+  if ($n instance of element()) then
+    if (some $a in {anchor_seq} satisfies $n is $a) then $n
+    else if ($n is $s) then $n
+    else if ($n/descendant::*[. is $s] or {holds_boundary}) then
+      element {{node-name($n)}} {{ $n/@*, for $c in $n/node() return
+        (: keep indentation: leading whitespace of a kept element and whitespace following a kept sibling, as the sibling-based extraction did :)
+        if ($c instance of text() and normalize-space($c) = '' and not(local:in-slice($c))) then
+          (if ((empty($c/preceding-sibling::node()) and exists($n/parent::*)) or local:keeps($c/preceding-sibling::node()[1])) then $c else ())
+        else local:slice($c) }}
+    else if (local:in-slice($n)) then $n
+    else ()
+  else if (local:in-slice($n)) then $n
+  else ()
+}};
+local:slice($s/ancestor::*[last()])"""
+    xq = processor.new_xquery_processor()
+    xq.set_context(xdm_item=start)
+    for name, node in parameters.items():
+        xq.set_parameter(name, node)
+    return fromstring(xq.run_query_to_string(query_text=query))
+
+
 def xpath_eval(proc: PyXPathProcessor, xpath) -> List:
     return proc.evaluate(xpath) or []
 
@@ -675,100 +728,8 @@ class Document:
 
         self.default_tree: str = default
 
-    def get_passage(
-        self,
-        ref_or_start: Optional[str],
-        end: Optional[str] = None,
-        tree: Optional[str] = None,
-        include_header: bool = False,
-        include_standoff: bool = False,
-    ) -> Element:
-        """ Retrieve a given passage from the document
-
-        :param ref_or_start: First element of a range or single ref
-        :param end: End of a range
-        :param tree: Name of a specific tree
-        :param include_header: Prepend the full teiHeader to the result (default False)
-        :param include_standoff: Append filtered standOff content to the result (default False).
-            Three reference directions are resolved:
-            (1) passage → standOff: attributes such as @corresp/@ref in the passage pointing to
-                standOff @xml:id values;
-            (2) standOff → passage: @target/@from/@to etc. on standOff elements pointing to
-                @xml:id values present in the passage;
-            (3) transitive standOff → standOff: @ana and similar on already-included standOff
-                elements (fixed-point expansion until stable).
-            Note: when include_header is False, teiHeader entries referenced only from standOff
-            (e.g. taxonomy categories via @ana) are not individually extracted.
-        """
-        if ref_or_start and not end:
-            start, end = ref_or_start, None
-        elif ref_or_start and end:
-            start, end = ref_or_start, end
-        elif ref_or_start is None and end is end:
-            return fromstring(self.xml.to_string())
-        else:
-            raise ValueError("Start/End or Ref are necessary to get a passage")
-
-        tree = tree or self.default_tree
-        try:
-            start_xpath = self.citeStructure[tree].generate_xpath(start)
-        except KeyError:
-            raise UnknownTreeName(tree)
-
-        start_xpath_norm = normalize_xpath(xpath_split(start_xpath))
-        start_sibling = None
-        end_sibling = None
-
-        # Milestone-nested start (e.g. a line under a <cb/>): the milestones that anchor its
-        # ancestor units are siblings in the document, not ancestors, so the walk would skip
-        # them. Resolve them now so reconstruct_doc can copy them where they belong.
-        start_anchors = None
-        if self.citeStructure[tree].is_milestone_nested(start):
-            start_anchors = self.citeStructure[tree].milestone_anchors(start)
-
-        if end:
-            end_xpath = self.citeStructure[tree].generate_xpath(end)
-            end_xpath_norm = normalize_xpath(xpath_split(end_xpath))
-            if self.xpath_processor.effective_boolean_value(f"count({end_xpath}) and count({end_xpath}/node())=0"):
-                next_ref = self.get_next(tree, end)
-                if next_ref:
-                    next_ref = next_ref.ref
-                    if self.citeStructure[tree].is_milestone_nested(next_ref):
-                        end_sibling = self.citeStructure[tree].resolve_node(next_ref)
-                    else:
-                        next_ref_xpath = normalize_xpath(xpath_split(self.citeStructure[tree].generate_xpath(next_ref)))[-1]
-                        end_sibling = next_ref_xpath.strip("/")
-                elif (milestone_boundary := self.citeStructure[tree].get_next_milestone_boundary(end)) is not None:
-                    end_sibling = milestone_boundary
-                else:
-                    end_sibling = COPY_UNTIL_END
-        else:
-            end_xpath_norm = start_xpath_norm
-            if self.xpath_processor.effective_boolean_value(f"count({start_xpath}) and count({start_xpath}/node())=0"):
-                next_ref = self.get_next(tree, start)
-                if next_ref:
-                    next_ref = next_ref.ref
-                    if self.citeStructure[tree].is_milestone_nested(next_ref):
-                        start_sibling = self.citeStructure[tree].resolve_node(next_ref)
-                    else:
-                        next_ref_xpath = normalize_xpath(xpath_split(self.citeStructure[tree].generate_xpath(next_ref)))[-1]
-                        start_sibling = next_ref_xpath.strip("/")
-                elif (milestone_boundary := self.citeStructure[tree].get_next_milestone_boundary(start)) is not None:
-                    start_sibling = milestone_boundary
-                else:
-                    start_sibling = COPY_UNTIL_END
-
-
-        root = reconstruct_doc(
-            self.xml,
-            new_tree=None,
-            start_xpath=start_xpath_norm,
-            end_xpath=end_xpath_norm,
-            start_siblings=start_sibling,
-            end_siblings=end_sibling,
-            processor=self.xml_processor,
-            start_anchors=start_anchors
-        )
+    def _finalize_passage(self, root: Element, include_header: bool, include_standoff: bool) -> Element:
+        """ Cleanup a reconstructed passage and add the optional teiHeader / standOff content. """
         objectify.deannotate(root, cleanup_namespaces=True)
 
         if include_header:
@@ -827,6 +788,107 @@ class Document:
                         root.append(so_elem)
 
         return root
+
+    def get_passage(
+        self,
+        ref_or_start: Optional[str],
+        end: Optional[str] = None,
+        tree: Optional[str] = None,
+        include_header: bool = False,
+        include_standoff: bool = False,
+    ) -> Element:
+        """ Retrieve a given passage from the document
+
+        :param ref_or_start: First element of a range or single ref
+        :param end: End of a range
+        :param tree: Name of a specific tree
+        :param include_header: Prepend the full teiHeader to the result (default False)
+        :param include_standoff: Append filtered standOff content to the result (default False).
+            Three reference directions are resolved:
+            (1) passage → standOff: attributes such as @corresp/@ref in the passage pointing to
+                standOff @xml:id values;
+            (2) standOff → passage: @target/@from/@to etc. on standOff elements pointing to
+                @xml:id values present in the passage;
+            (3) transitive standOff → standOff: @ana and similar on already-included standOff
+                elements (fixed-point expansion until stable).
+            Note: when include_header is False, teiHeader entries referenced only from standOff
+            (e.g. taxonomy categories via @ana) are not individually extracted.
+        """
+        if ref_or_start and not end:
+            start, end = ref_or_start, None
+        elif ref_or_start and end:
+            start, end = ref_or_start, end
+        elif ref_or_start is None and end is end:
+            return fromstring(self.xml.to_string())
+        else:
+            raise ValueError("Start/End or Ref are necessary to get a passage")
+
+        tree = tree or self.default_tree
+        try:
+            start_xpath = self.citeStructure[tree].generate_xpath(start)
+        except KeyError:
+            raise UnknownTreeName(tree)
+
+        milestone_slice = self.citeStructure[tree].milestone_slice(start, end)
+        if milestone_slice is not None:
+            root = slice_between_milestones(*milestone_slice, processor=self.xml_processor)
+            return self._finalize_passage(root, include_header, include_standoff)
+
+        start_xpath_norm = normalize_xpath(xpath_split(start_xpath))
+        start_sibling = None
+        end_sibling = None
+
+        # Milestone-nested start (e.g. a line under a <cb/>): the milestones that anchor its
+        # ancestor units are siblings in the document, not ancestors, so the walk would skip
+        # them. Resolve them now so reconstruct_doc can copy them where they belong.
+        start_anchors = None
+        if self.citeStructure[tree].is_milestone_nested(start):
+            start_anchors = self.citeStructure[tree].milestone_anchors(start)
+
+        if end:
+            end_xpath = self.citeStructure[tree].generate_xpath(end)
+            end_xpath_norm = normalize_xpath(xpath_split(end_xpath))
+            if self.xpath_processor.effective_boolean_value(f"count({end_xpath}) and count({end_xpath}/node())=0"):
+                next_ref = self.get_next(tree, end)
+                if next_ref:
+                    next_ref = next_ref.ref
+                    if self.citeStructure[tree].is_milestone_nested(next_ref):
+                        end_sibling = self.citeStructure[tree].resolve_node(next_ref)
+                    else:
+                        next_ref_xpath = normalize_xpath(xpath_split(self.citeStructure[tree].generate_xpath(next_ref)))[-1]
+                        end_sibling = next_ref_xpath.strip("/")
+                elif (milestone_boundary := self.citeStructure[tree].get_next_milestone_boundary(end)) is not None:
+                    end_sibling = milestone_boundary
+                else:
+                    end_sibling = COPY_UNTIL_END
+        else:
+            end_xpath_norm = start_xpath_norm
+            if self.xpath_processor.effective_boolean_value(f"count({start_xpath}) and count({start_xpath}/node())=0"):
+                next_ref = self.get_next(tree, start)
+                if next_ref:
+                    next_ref = next_ref.ref
+                    if self.citeStructure[tree].is_milestone_nested(next_ref):
+                        start_sibling = self.citeStructure[tree].resolve_node(next_ref)
+                    else:
+                        next_ref_xpath = normalize_xpath(xpath_split(self.citeStructure[tree].generate_xpath(next_ref)))[-1]
+                        start_sibling = next_ref_xpath.strip("/")
+                elif (milestone_boundary := self.citeStructure[tree].get_next_milestone_boundary(start)) is not None:
+                    start_sibling = milestone_boundary
+                else:
+                    start_sibling = COPY_UNTIL_END
+
+
+        root = reconstruct_doc(
+            self.xml,
+            new_tree=None,
+            start_xpath=start_xpath_norm,
+            end_xpath=end_xpath_norm,
+            start_siblings=start_sibling,
+            end_siblings=end_sibling,
+            processor=self.xml_processor,
+            start_anchors=start_anchors
+        )
+        return self._finalize_passage(root, include_header, include_standoff)
 
     def get_reffs(self, tree: Optional[str] = None):
         tree: CiteStructureParser = self.citeStructure[tree or self.default_tree]
