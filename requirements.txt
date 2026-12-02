@@ -1,4 +1,6 @@
-saxonche==13.1.1
+# Pinned to 12.9.0: saxonche >= 12.10 (12.10.1, 13.x) crashes the app (native StackOverflowError) as soon as a second
+# thread uses Saxon after another thread did, e.g. waitress workers.
+saxonche==12.9.0
 lxml
 flask
 flask-sqlalchemy
