@@ -23,12 +23,13 @@ class CustomKeyJSONDecoder(json.JSONDecoder):
         # Only convert 'None' string keys back to None
         return {None if k == 'null' else k: v for k, v in obj.items()}
 
+
 db = SQLAlchemy()
 
 parent_child_association = db.Table('parent_child_association',
-    db.Column('parent_id', db.Integer, db.ForeignKey('collections.id'), primary_key=True),
-    db.Column('child_id', db.Integer, db.ForeignKey('collections.id'), primary_key=True)
-)
+                                    db.Column('parent_id', db.Integer, db.ForeignKey('collections.id'), primary_key=True),
+                                    db.Column('child_id', db.Integer, db.ForeignKey('collections.id'), primary_key=True)
+                                    )
 
 
 class JSONEncoded(TypeDecorator):
@@ -135,7 +136,7 @@ class Collection(db.Model):
             resource=obj.resource,
             filepath=obj.filepath,
             # We are dumping because it's not read or accessible
-            dublin_core=dublin_core,  #[dub.json() for dub in obj.dublin_core],
+            dublin_core=dublin_core,  # [dub.json() for dub in obj.dublin_core],
             extensions=extensions,  # [ext.json() for ext in obj.extension]
         )
         return obj

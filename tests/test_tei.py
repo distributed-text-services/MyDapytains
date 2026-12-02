@@ -15,15 +15,15 @@ def test_single_passage():
     assert tostring(
         doc.get_passage("Luke 1:1"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
- '    <body>\n'
- '    <div n="Luke">\n'
- '        <div>\n'
- '            <div>Text</div>\n'
- '            </div>\n'
- '    </div>\n'
- '    </body>\n'
- '    </text>\n'
- '</TEI>')
+          '    <body>\n'
+          '    <div n="Luke">\n'
+          '        <div>\n'
+          '            <div>Text</div>\n'
+          '            </div>\n'
+          '    </div>\n'
+          '    </body>\n'
+          '    </text>\n'
+          '</TEI>')
 
 
 def test_simple_range():
@@ -32,17 +32,17 @@ def test_simple_range():
     assert tostring(
         doc.get_passage(ref_or_start="Luke 1:1", end="Luke 1#1"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
- '    <body>\n'
- '    <div n="Luke">\n'
- '        <div>\n'
- '            <div>Text</div>\n'
- '            <div>Text 2</div>\n'
- '            <l>Text 3</l>\n'
- '        </div>\n'
- '    </div>\n'
- '    </body>\n'
- '    </text>\n'
- '</TEI>')
+          '    <body>\n'
+          '    <div n="Luke">\n'
+          '        <div>\n'
+          '            <div>Text</div>\n'
+          '            <div>Text 2</div>\n'
+          '            <l>Text 3</l>\n'
+          '        </div>\n'
+          '    </div>\n'
+          '    </body>\n'
+          '    </text>\n'
+          '</TEI>')
 
 
 def test_different_level_range():
@@ -51,38 +51,38 @@ def test_different_level_range():
     assert tostring(
         doc.get_passage(ref_or_start="Luke 1:1", end="Luke 1#3"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
-     '    <body>\n'
-     '    <div n="Luke">\n'
-     '        <div n="1">\n'
-     '            <div n="1">Text</div>\n'
-     '            <div n="2">Text 2</div>\n'
-     '            <lg>\n'
-     '                <l n="1">Text 3</l>\n'
-     '                <l n="2">Text 4</l>\n'
-     '            </lg>\n'
-     '            <l n="3">Text 5</l>\n'
-     '        </div>\n'
-     '    </div>\n'
-     '    </body>\n'
-     '    </text>\n'
-     '</TEI>')
+          '    <body>\n'
+          '    <div n="Luke">\n'
+          '        <div n="1">\n'
+          '            <div n="1">Text</div>\n'
+          '            <div n="2">Text 2</div>\n'
+          '            <lg>\n'
+          '                <l n="1">Text 3</l>\n'
+          '                <l n="2">Text 4</l>\n'
+          '            </lg>\n'
+          '            <l n="3">Text 5</l>\n'
+          '        </div>\n'
+          '    </div>\n'
+          '    </body>\n'
+          '    </text>\n'
+          '</TEI>')
 
     assert tostring(
         doc.get_passage(ref_or_start="Luke 1:1", end="Luke 1#1"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
- '    <body>\n'
- '    <div n="Luke">\n'
- '        <div n="1">\n'
- '            <div n="1">Text</div>\n'
- '            <div n="2">Text 2</div>\n'
- '            <lg>\n'
- '                <l n="1">Text 3</l>\n'
- '                </lg>\n'
- '            </div>\n'
- '    </div>\n'
- '    </body>\n'
- '    </text>\n'
- '</TEI>')
+          '    <body>\n'
+          '    <div n="Luke">\n'
+          '        <div n="1">\n'
+          '            <div n="1">Text</div>\n'
+          '            <div n="2">Text 2</div>\n'
+          '            <lg>\n'
+          '                <l n="1">Text 3</l>\n'
+          '                </lg>\n'
+          '            </div>\n'
+          '    </div>\n'
+          '    </body>\n'
+          '    </text>\n'
+          '</TEI>')
 
 
 def test_different_level_range_fails_on_position():
@@ -99,23 +99,23 @@ def test_multiple_trees():
     assert tostring(
         doc.get_passage(tree=None, ref_or_start="I"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
- '        <body>\n'
- '            <div xml:id="div-a1" n="I">\n'
- '                <p>Lorem ipsum dolor sit amet.</p>\n'
- '            </div>\n'
- '            </body>\n'
- '    </text>\n'
- '</TEI>'), "Default works"
+          '        <body>\n'
+          '            <div xml:id="div-a1" n="I">\n'
+          '                <p>Lorem ipsum dolor sit amet.</p>\n'
+          '            </div>\n'
+          '            </body>\n'
+          '    </text>\n'
+          '</TEI>'), "Default works"
     assert tostring(
         doc.get_passage(tree="alpha", ref_or_start="div-002"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
- '        <body>\n'
- '            <div xml:id="div-002" n="1">\n'
- '                <p>Consectetur adipiscing elit.</p>\n'
- '            </div>\n'
- '            </body>\n'
- '    </text>\n'
- '</TEI>'), "Secondary works"
+          '        <body>\n'
+          '            <div xml:id="div-002" n="1">\n'
+          '                <p>Consectetur adipiscing elit.</p>\n'
+          '            </div>\n'
+          '            </body>\n'
+          '    </text>\n'
+          '</TEI>'), "Secondary works"
     assert tostring(doc.get_passage("div-002", tree="alpha"), encoding=str
                     ) == tostring(doc.get_passage("1", tree=None), encoding=str), "Both system work"
     assert tostring(doc.get_passage("1", tree=None), encoding=str
@@ -128,71 +128,71 @@ def test_get_next_on_last():
     assert tostring(
         doc.get_passage(tree=None, ref_or_start="5"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
-         '<body>\n'
-         '<div xml:lang="grc" type="edition" xml:space="preserve">\n'
-         '<ab>\n'
-         '<lb n="5"/>εὖ εἴη, ἐφιορκοῦντι δὲ τὰ ἐναντία.\n'
-         '</ab>\n'
-         '</div>\n'
-         '</body>\n'
-         '</text>\n'
-         '</TEI>'), "Default works"
+          '<body>\n'
+          '<div xml:lang="grc" type="edition" xml:space="preserve">\n'
+          '<ab>\n'
+          '<lb n="5"/>εὖ εἴη, ἐφιορκοῦντι δὲ τὰ ἐναντία.\n'
+          '</ab>\n'
+          '</div>\n'
+          '</body>\n'
+          '</text>\n'
+          '</TEI>'), "Default works"
     assert tostring(
         doc.get_passage(tree=None, ref_or_start="4", end="5"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
-         '<body>\n'
-         '<div xml:lang="grc" type="edition" xml:space="preserve">\n'
-         '<ab>\n'
-         '<lb n="4"/>ἔχειν.  εὐορκοῦντι μέν μοι\n'
-         '<lb n="5"/>εὖ εἴη, ἐφιορκοῦντι δὲ τὰ ἐναντία.\n'
-         '</ab>\n'
-         '</div>\n'
-         '</body>\n'
-         '</text>\n'
-         '</TEI>'), "Default works"
+          '<body>\n'
+          '<div xml:lang="grc" type="edition" xml:space="preserve">\n'
+          '<ab>\n'
+          '<lb n="4"/>ἔχειν.  εὐορκοῦντι μέν μοι\n'
+          '<lb n="5"/>εὖ εἴη, ἐφιορκοῦντι δὲ τὰ ἐναντία.\n'
+          '</ab>\n'
+          '</div>\n'
+          '</body>\n'
+          '</text>\n'
+          '</TEI>'), "Default works"
 
     # And now uneven
     doc = Document(f"{local_dir}/lb_uneven_ab.xml")
     assert tostring(
         doc.get_passage(tree=None, ref_or_start="7"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
-         '<body>\n'
-         '<div xml:lang="grc" type="edition" xml:space="preserve">\n'
-         '<ab>\n'
-         '<w><lb n="7"/>εὖ</w> εἴη, ἐφιορκοῦντι δὲ τὰ ἐναντία.\n'
-         '</ab>\n'
-         '</div>\n'
-         '</body>\n'
-         '</text>\n'
-         '</TEI>'), "Default works"
+          '<body>\n'
+          '<div xml:lang="grc" type="edition" xml:space="preserve">\n'
+          '<ab>\n'
+          '<w><lb n="7"/>εὖ</w> εἴη, ἐφιορκοῦντι δὲ τὰ ἐναντία.\n'
+          '</ab>\n'
+          '</div>\n'
+          '</body>\n'
+          '</text>\n'
+          '</TEI>'), "Default works"
     assert tostring(
         doc.get_passage(tree=None, ref_or_start="6", end="7"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
-         '<body>\n'
-         '<div xml:lang="grc" type="edition" xml:space="preserve">\n'
-         '<ab>\n'
-         '<w><lb n="6"/>a</w> b\n'
-         '<w><lb n="7"/>εὖ</w> εἴη, ἐφιορκοῦντι δὲ τὰ ἐναντία.\n'
-         '</ab>\n'
-         '</div>\n'
-         '</body>\n'
-         '</text>\n'
-         '</TEI>'), "Default works"
+          '<body>\n'
+          '<div xml:lang="grc" type="edition" xml:space="preserve">\n'
+          '<ab>\n'
+          '<w><lb n="6"/>a</w> b\n'
+          '<w><lb n="7"/>εὖ</w> εἴη, ἐφιορκοῦντι δὲ τὰ ἐναντία.\n'
+          '</ab>\n'
+          '</div>\n'
+          '</body>\n'
+          '</text>\n'
+          '</TEI>'), "Default works"
     # And now uneven with an ending node
     doc = Document(f"{local_dir}/lb_uneven_ab_ending_node.xml")
     assert tostring(
         doc.get_passage(tree=None, ref_or_start="7"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
-         '<body>\n'
-         '<div xml:lang="grc" type="edition" xml:space="preserve">\n'
-         '<ab>\n'
-         '<w><lb n="7"/>εὖ</w> εἴη, ἐφιορκοῦντι δὲ τὰ ἐναντία.<span>There is something there<w>'
+          '<body>\n'
+          '<div xml:lang="grc" type="edition" xml:space="preserve">\n'
+          '<ab>\n'
+          '<w><lb n="7"/>εὖ</w> εἴη, ἐφιορκοῦντι δὲ τὰ ἐναντία.<span>There is something there<w>'
           'That never changes</w></span>\n'
-         '</ab>\n'
-         '</div>\n'
-         '</body>\n'
-         '</text>\n'
-         '</TEI>'), "Default works"
+          '</ab>\n'
+          '</div>\n'
+          '</body>\n'
+          '</text>\n'
+          '</TEI>'), "Default works"
 
 
 def test_passage_simple():
@@ -201,13 +201,14 @@ def test_passage_simple():
     assert tostring(
         doc.get_passage("1"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
- '        <body>\n'
- '            <div>\n'
- '                <p n="1">Lorem</p>\n'
- '                </div>\n'
- '        </body>\n'
- '    </text>\n'
- '</TEI>')
+          '        <body>\n'
+          '            <div>\n'
+          '                <p n="1">Lorem</p>\n'
+          '                </div>\n'
+          '        </body>\n'
+          '    </text>\n'
+          '</TEI>')
+
 
 def test_passage_ranger_simple():
     """Test that a single range passage matching works"""
@@ -215,14 +216,14 @@ def test_passage_ranger_simple():
     assert tostring(
         doc.get_passage("2", "3"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
- '        <body>\n'
- '            <div>\n'
- '                <p n="2">Ipsum</p>\n'
- '                <p n="3">Dolorem</p>\n'
- '            </div>\n'
- '        </body>\n'
- '    </text>\n'
- '</TEI>')
+          '        <body>\n'
+          '            <div>\n'
+          '                <p n="2">Ipsum</p>\n'
+          '                <p n="3">Dolorem</p>\n'
+          '            </div>\n'
+          '        </body>\n'
+          '    </text>\n'
+          '</TEI>')
 
 
 def test_xml_entity():
@@ -231,28 +232,28 @@ def test_xml_entity():
     assert tostring(
         doc.get_passage("2", "3"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
- '        <body>\n'
- '            <div>\n'
- '                <p n="2">&amp; Ipsum</p>\n'
- '                <p n="3">Dolorem</p>\n'
- '            </div>\n'
- '        </body>\n'
- '    </text>\n'
- '</TEI>')
+          '        <body>\n'
+          '            <div>\n'
+          '                <p n="2">&amp; Ipsum</p>\n'
+          '                <p n="3">Dolorem</p>\n'
+          '            </div>\n'
+          '        </body>\n'
+          '    </text>\n'
+          '</TEI>')
     doc = Document(f"{local_dir}/xml_entity_tail.xml")
     assert tostring(
         doc.get_passage("2", "3"), encoding=str
     ) == ('<TEI xmlns="http://www.tei-c.org/ns/1.0"><text>\n'
- '        <body>\n'
- '            <div>\n'
- '                <p>\n'
- '                <lb n="2"/>&amp; Ipsum\n'
- '                <lb n="3"/>Dolorem &amp;\n'
- '                </p>\n'
- '            </div>\n'
- '        </body>\n'
- '    </text>\n'
- '</TEI>')
+          '        <body>\n'
+          '            <div>\n'
+          '                <p>\n'
+          '                <lb n="2"/>&amp; Ipsum\n'
+          '                <lb n="3"/>Dolorem &amp;\n'
+          '                </p>\n'
+          '            </div>\n'
+          '        </body>\n'
+          '    </text>\n'
+          '</TEI>')
 
 
 def _flat_refs(refs: list[CitableUnit]) -> list[str]:
@@ -472,6 +473,8 @@ def test_milestone_pb_cb_lb():
         '  </text>\n'
         '</TEI>'
     )
+
+
 def test_standoff_all_linking_cases():
     """include_standoff=True resolves three reference directions:
     (1) passage → standOff via @corresp/@ref,
@@ -580,7 +583,7 @@ def test_section_milestones_double_slash_match():
     reference = Document(f"{local_dir}/div_section_milestones.xml")
     for ref in ["1", "1.1", "1.2", "2.1", "2.2"]:
         assert tostring(doc.get_passage(ref), encoding=str) == \
-               tostring(reference.get_passage(ref), encoding=str)
+            tostring(reference.get_passage(ref), encoding=str)
 
 
 def test_empty_citation_value_is_reported():

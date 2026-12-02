@@ -31,7 +31,7 @@ def test_simple_path():
     }
     paths = {tree: generate_paths(ref) for tree, ref in refs.items()}
     assert paths == {
-         "default": {
+        "default": {
             "Luke": [0],
             "Luke 1": [0, 0],
             "Luke 1:1": [0, 0, 0],

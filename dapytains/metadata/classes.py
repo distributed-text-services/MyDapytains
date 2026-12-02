@@ -42,12 +42,12 @@ class Collection:
         if not isinstance(other, type(self)):
             return False
         return (
-                self.identifier == other.identifier
-                and self.title == other.title
-                and self.description == other.description
-                and self.dublin_core == other.dublin_core
-                and self.extensions == other.extensions
-                and self.resource == other.resource
+            self.identifier == other.identifier
+            and self.title == other.title
+            and self.description == other.description
+            and self.dublin_core == other.dublin_core
+            and self.extensions == other.extensions
+            and self.resource == other.resource
         )
 
     def json(self):
@@ -60,6 +60,7 @@ class Collection:
             "resource": self.resource,
             "filepath": self.filepath
         }
+
 
 @dataclass
 class CitableUnit:

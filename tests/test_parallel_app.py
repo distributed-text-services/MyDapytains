@@ -26,12 +26,13 @@ _project_root = os.path.dirname(_basedir)
 _catalog = os.path.join(_basedir, "catalog", "example-collection.xml")
 
 # Resources present in the test catalog
-_RESOURCE_TEXT    = "https://foo.bar/text"            # base_tei.xml  (Luke/Mark)
-_RESOURCE_MULTI   = "https://example.org/resource1"   # multiple_tree.xml
+_RESOURCE_TEXT = "https://foo.bar/text"            # base_tei.xml  (Luke/Mark)
+_RESOURCE_MULTI = "https://example.org/resource1"   # multiple_tree.xml
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Helpers
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def _free_port() -> int:
     with socket.socket() as s:
@@ -163,7 +164,7 @@ class TestTwoWorkersParallel:
         processes so there is no intra-process concurrency on the JVM.
         """
         resource = _RESOURCE_TEXT
-        ref      = "Luke 1:1"
+        ref = "Luke 1:1"
         urls = [_doc_url(base, resource, ref=ref) for base in two_workers] * 10
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
@@ -225,7 +226,7 @@ class TestTwoWorkersParallel:
     def test_repeated_parallel_bursts(self, two_workers):
         """Run several bursts of parallel requests; state must stay consistent between bursts."""
         resource = _RESOURCE_TEXT
-        ref      = "Luke 1:1"
+        ref = "Luke 1:1"
         urls = [_doc_url(base, resource, ref=ref) for base in two_workers] * 5
 
         reference_body = None

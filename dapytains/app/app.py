@@ -61,7 +61,7 @@ def collection_view(
     if not identifier:
         coll: Collection = db.session.query(Collection).filter(~Collection.parents.any()).first()
     else:
-        coll = Collection.query.where(Collection.identifier==identifier).first()
+        coll = Collection.query.where(Collection.identifier == identifier).first()
     if coll is None:
         return msg_4xx("Unknown collection")
     out = coll.json()
@@ -201,6 +201,7 @@ def navigation_view(resource, ref, start, end, tree, down, templates: Dict[str, 
 
     return Response(json.dumps(out), mimetype="application/ld+json", status=200)
 
+
 def get_templates(
     base_uri: str
 ):
@@ -209,6 +210,7 @@ def get_templates(
     navigation_template = uritemplate.URITemplate(base_uri+"navigation/{?resource}{&ref,start,end,tree,down}")
 
     return collection_template, document_template, navigation_template
+
 
 def create_app(
         app: Flask,

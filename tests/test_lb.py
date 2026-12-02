@@ -6,6 +6,7 @@ from dapytains.processor import get_processor
 
 p = os.path.dirname(os.path.abspath(__file__))
 
+
 def _to_string(x: et.ElementBase) -> str:
     objectify.deannotate(x, cleanup_namespaces=True)
     return et.tostring(x, encoding=str)
@@ -55,7 +56,6 @@ def test_simple_range_lb():
 </text>
 </TEI>"""
     assert _to_string(x) == _to_string(doc.get_passage("2", "4"))
-
 
 
 def test_overlapping_range_lb():
@@ -207,6 +207,7 @@ def test_double_matching_lb_as_ref():
 </TEI>"""
     assert _to_string(x) == _to_string(doc.get_passage("1", tree="default"))
 
+
 def test_double_matching_lb_as_range():
     doc = Document(os.path.join(p, "tei/double_tree_lb.xml"))
     x = reconstruct_doc(
@@ -246,7 +247,7 @@ def test_long_files_even():
            <citeStructure match="/TEI/text/body//dap:self-closing(lb)" use="@n" unit="line"/>
         </refsDecl>
      </encodingDesc></teiHeader><text><body>
-{' '.join(['<lb n="' + str(i) + '"/>'  for i in range(10000)])}
+{' '.join(['<lb n="' + str(i) + '"/>' for i in range(10000)])}
 </body>
 </text>
 </TEI>""")
@@ -258,9 +259,10 @@ def test_long_files_even():
         processor=processor
     )
     assert _to_string(x) == f"""<TEI xmlns="http://www.tei-c.org/ns/1.0"><text><body>
-{' '.join(['<lb n="' + str(i) + '"/>'  for i in range(400, 500)])} </body>
+{' '.join(['<lb n="' + str(i) + '"/>' for i in range(400, 500)])} </body>
 </text>
 </TEI>"""
+
 
 def test_long_files_uneven():
     processor = get_processor()

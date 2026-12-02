@@ -15,6 +15,7 @@ except ImportError:
     logging.error("Unable to import the required PySaxonC version, resorting to PySaxonC-HE")
     import saxonche as saxonlib
 
+
 def get_processor() -> saxonlib.PySaxonProcessor:
     if saxon_version == "PE":
         return saxonlib.PySaxonProcessor(license=saxon_license)
