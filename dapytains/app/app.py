@@ -11,16 +11,12 @@ except ImportError:
 
 import json
 import lxml.etree as ET
-import os
 from dapytains.tei.document import Document
 from dapytains.processor import saxon_thread
 from dapytains.errors import InvalidRangeOrder
 from dapytains.app.database import db, Collection, Navigation
 from dapytains.app.navigation import get_nav, get_member_by_path
 from dapytains.app.transformer import Transformer, GeneralisticXSLTransformer
-from dotenv_flow import dotenv_flow
-
-dotenv_flow(os.getenv("SERVER_ENV", "prod"))
 
 CONTEXT_URL = "https://dtsapi.org/context/v1.0.json"
 DTS_VERSION = "1.0"
@@ -304,27 +300,4 @@ def create_app(
     return app, db
 
 
-if __name__ == "__main__":
-    import os
-    from dapytains.app.ingest import store_catalog
-    from dapytains.metadata.xml_parser import parse
-
-    app = Flask(__name__)
-    _, db = create_app(app)
-
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv("DATABASE_URI", "sqlite:///../app.db")
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-    db.init_app(app)
-    with app.app_context():
-        db.drop_all()
-        db.create_all()
-
-        catalog, _ = parse(os.getenv("DTSCATALOG", "tests/catalog/example-collection.xml"))
-        store_catalog(catalog)
-
-    if "prod" != os.getenv("SERVER_ENV", "prod"):
-        app.run(debug=True, host=os.getenv("SERVER_HOST", "0.0.0.0"), port=os.getenv("SERVER_PORT", 5000))
-    else:
-        from waitress import serve
-        serve(app, host=os.getenv("SERVER_HOST", "0.0.0.0"), port=os.getenv("SERVER_PORT", 5000))
+app, db = create_app(Flask(__name__))
