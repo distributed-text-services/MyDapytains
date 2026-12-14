@@ -24,7 +24,14 @@ This library will:
 
 ## WebApp
 
-You can try the webapp using `python -m dapytains.app.wsgi`. It uses test files at the moment.
+You can try the webapp with `make start`, or with:
+
+```shell
+python -m dapytains.app.init_db  # (re)creates the database and ingests the catalog
+python -m dapytains.app.wsgi     # or: gunicorn --workers 4 --threads 4 dapytains.app.wsgi:app
+```
+
+It uses test files at the moment.
 
 ## Guidelines
 

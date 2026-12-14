@@ -70,6 +70,7 @@ ifeq ($(VERBOSE),1)
 else
 	@$(MAKE) install > /dev/null
 endif
+	$(PYTHON) -m dapytains.app.init_db
 ifeq ("$(SERVER_ENV)","prod")
 	$(GUNICORN) -b $(SERVER_HOST):$(SERVER_PORT) --threads $(GUNICORN_THREADS) dapytains.app.wsgi:app
 else

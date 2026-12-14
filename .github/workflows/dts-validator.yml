@@ -32,6 +32,7 @@ jobs:
       # Flask Server
       - name: Start Flask server
         run: |
+          python -m dapytains.app.init_db
           python -m dapytains.app.wsgi &
       - name: Wait for Flask server to start
         run: sleep 5 # Adjust as needed
