@@ -82,36 +82,51 @@ def test_saxon_thread_is_reentrant():
 
 _SERVER_SCRIPT = """\
 import sys
+import time
+
 sys.path.insert(0, sys.argv[1])
 port, db_path, catalog = int(sys.argv[2]), sys.argv[3], sys.argv[4]
 
-from flask import Flask
-from waitress import serve
-from dapytains.app.app import create_app
-from dapytains.app.ingest import store_catalog
-from dapytains.metadata.xml_parser import parse
-
-app, db = create_app(Flask(__name__))
-app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-db.init_app(app)
-with app.app_context():
-    db.create_all()
-    catalog_data, _ = parse(catalog)
-    store_catalog(catalog_data)
-
-import time
+from gunicorn.app.base import BaseApplication
 
 
-@app.route("/slow")
-def slow():
-    # an application route unrelated to Saxon that takes a while (e.g. a search query)
-    time.sleep(3)
-    return "done"
+def build_app():
+    from flask import Flask
+    from dapytains.app.app import create_app
+    from dapytains.app.ingest import store_catalog
+    from dapytains.metadata.xml_parser import parse
+
+    app, db = create_app(Flask(__name__))
+    app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
+    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    db.init_app(app)
+    with app.app_context():
+        db.create_all()
+        catalog_data, _ = parse(catalog)
+        store_catalog(catalog_data)
+
+    @app.route("/slow")
+    def slow():
+        # an application route unrelated to Saxon that takes a while (e.g. a search query)
+        time.sleep(3)
+        return "done"
+
+    return app
 
 
-# How the app is served in production: waitress, requests handled on worker threads
-serve(app, host="127.0.0.1", port=port, threads=4)
+# How the app is served in production (`make start`): gunicorn, requests handled on worker threads.
+# The app is built in the worker, as `gunicorn dapytains.app.wsgi:app` does: Saxon does not survive a fork.
+class Server(BaseApplication):
+    def load_config(self):
+        self.cfg.set("bind", f"127.0.0.1:{port}")
+        self.cfg.set("workers", 1)
+        self.cfg.set("threads", 4)
+
+    def load(self):
+        return build_app()
+
+
+Server().run()
 """
 
 
@@ -123,7 +138,7 @@ def _free_port() -> int:
 
 @pytest.fixture
 def threaded_server():
-    """The app served by waitress, requests handled on worker threads (how it runs in production)"""
+    """The app served by gunicorn, requests handled on worker threads (how it runs in production)"""
     port = _free_port()
     db_path = os.path.join(tempfile.mkdtemp(), "threads.db")
     server = subprocess.Popen(
