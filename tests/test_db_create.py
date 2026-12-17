@@ -124,3 +124,33 @@ def test_navigation():
         None,
         None
     ), "Check that down=2 works"
+
+
+def _three_chapters():
+    doc = Document(f"{local_dir}/tei/three_chapters.xml")
+    refs = [ref.json() for ref in doc.get_reffs(doc.default_tree)]
+    return refs, generate_paths(refs)
+
+
+def _identifiers(nav):
+    return [member["identifier"] for member in nav[0]]
+
+
+def test_navigation_ref_stops_at_its_next_sibling():
+    """?ref&down=1 is the unit and its children, however many siblings follow it"""
+    refs, paths = _three_chapters()
+    assert _identifiers(get_nav(refs, paths, start_or_ref="1", down=1)) == ["1", "1:1", "1:2"]
+    assert _identifiers(get_nav(refs, paths, start_or_ref="2", down=1)) == ["2", "2:1", "2:2"]
+    assert _identifiers(get_nav(refs, paths, start_or_ref="3", down=1)) == ["3", "3:1", "3:2"]
+
+
+def test_navigation_range_stops_at_the_end_of_its_end():
+    """?start&end&down=1 ends with the last descendant of end"""
+    refs, paths = _three_chapters()
+    assert _identifiers(get_nav(refs, paths, start_or_ref="1", end="2", down=1)) == [
+        "1", "1:1", "1:2", "2", "2:1", "2:2"
+    ]
+    assert _identifiers(get_nav(refs, paths, start_or_ref="2", end="3", down=1)) == [
+        "2", "2:1", "2:2", "3", "3:1", "3:2"
+    ]
+    assert _identifiers(get_nav(refs, paths, start_or_ref="1:2", end="2:1", down=0)) == ["1:2", "2:1"]
