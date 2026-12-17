@@ -1,0 +1,27 @@
+<TEI xmlns="http://www.tei-c.org/ns/1.0">
+    <teiHeader>
+        <encodingDesc>
+            <refsDecl>
+                <citeStructure unit="chapter" match="//body/div" use="@n">
+                    <citeStructure unit="verse" match="div" use="@n" delim=":"/>
+                </citeStructure>
+            </refsDecl>
+        </encodingDesc>
+    </teiHeader>
+    <text>
+    <body>
+    <div n="1">
+        <div n="1">Text 1:1</div>
+        <div n="2">Text 1:2</div>
+    </div>
+    <div n="2">
+        <div n="1">Text 2:1</div>
+        <div n="2">Text 2:2</div>
+    </div>
+    <div n="3">
+        <div n="1">Text 3:1</div>
+        <div n="2">Text 3:2</div>
+    </div>
+    </body>
+    </text>
+</TEI>

@@ -88,9 +88,11 @@ def get_nav(
         #   by [1].)
         end_index = paths_index.index(end)
         len_end = len(paths[end])
-        for idx, reference in enumerate(paths_index[end_index+1:]):
+        # end_index moves to each descendant of end in turn, counted from end itself
+        last_index = end_index
+        for idx, reference in enumerate(paths_index[last_index+1:]):
             if paths[reference][:len_end] == paths[end]:
-                end_index = end_index+idx
+                end_index = last_index+idx+1
             else:
                 break
 
@@ -100,9 +102,12 @@ def get_nav(
             if down == 0:
                 end_index = len(paths_index)
             else:
+                # the ref ends with its last descendant: stop at the first unit outside it
+                len_ref = len(paths[start_or_ref])
                 for index, reference in enumerate(paths_index[start_index+1:]):
-                    if len(paths[start_or_ref]) == len(paths[reference]):
+                    if paths[reference][:len_ref] != paths[start_or_ref]:
                         end_index = index + start_index
+                        break
         if start_index > end_index:
             raise InvalidRangeOrder
 
